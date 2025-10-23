@@ -3,6 +3,7 @@ package com.example.returnrefundmanager.model;
 import jakarta.persistence.*;
 
 @Entity
+@Table(name = "return_request")
 public class ReturnRequest {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -10,13 +11,23 @@ public class ReturnRequest {
 
     private String productName;
     private String reason;
-    private String status = "Pending"; // Add this field
+    private String status = "Pending";
 
     @ManyToOne
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
-    // getters & setters
+    // Constructors
+    public ReturnRequest() {}
+
+    public ReturnRequest(String productName, String reason, String status, Customer customer) {
+        this.productName = productName;
+        this.reason = reason;
+        this.status = status;
+        this.customer = customer;
+    }
+
+    // Getters & Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getProductName() { return productName; }
@@ -27,4 +38,15 @@ public class ReturnRequest {
     public void setCustomer(Customer customer) { this.customer = customer; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    @Override
+    public String toString() {
+        return "ReturnRequest{" +
+                "id=" + id +
+                ", productName='" + productName + '\'' +
+                ", reason='" + reason + '\'' +
+                ", status='" + status + '\'' +
+                ", customer=" + (customer != null ? customer.getName() : "null") +
+                '}';
+    }
 }
