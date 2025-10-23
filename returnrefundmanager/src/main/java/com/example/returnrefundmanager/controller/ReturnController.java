@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/returns") // Changed from /api to /returns to match frontend
+@RequestMapping("/returns")
 @CrossOrigin(origins = "*")
 public class ReturnController {
 
@@ -62,6 +62,8 @@ public class ReturnController {
     @PostMapping("/customers")
     public ResponseEntity<?> createCustomer(@RequestBody Customer customer) {
         try {
+            System.out.println("📥 Creating customer: " + customer);
+
             // Validation
             if (customer.getName() == null || customer.getName().trim().isEmpty()) {
                 return ResponseEntity.badRequest().body("Customer name is required");
@@ -70,10 +72,18 @@ public class ReturnController {
                 return ResponseEntity.badRequest().body("Customer email is required");
             }
 
+            // Clean data
+            customer.setName(customer.getName().trim());
+            customer.setEmail(customer.getEmail().trim());
+
             Customer savedCustomer = customerRepo.save(customer);
+            System.out.println("✅ Customer created: " + savedCustomer);
+
             return ResponseEntity.ok(savedCustomer);
 
         } catch (Exception e) {
+            System.out.println("❌ Error creating customer: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body("Error creating customer: " + e.getMessage());
         }
     }
@@ -81,6 +91,8 @@ public class ReturnController {
     @PutMapping("/customers/{id}")
     public ResponseEntity<?> updateCustomer(@PathVariable Long id, @RequestBody Customer customer) {
         try {
+            System.out.println("📥 Updating customer ID " + id + ": " + customer);
+
             // Check if customer exists
             if (!customerRepo.existsById(id)) {
                 return ResponseEntity.notFound().build();
@@ -94,11 +106,19 @@ public class ReturnController {
                 return ResponseEntity.badRequest().body("Customer email is required");
             }
 
+            // Clean data
             customer.setId(id);
+            customer.setName(customer.getName().trim());
+            customer.setEmail(customer.getEmail().trim());
+
             Customer updatedCustomer = customerRepo.save(customer);
+            System.out.println("✅ Customer updated: " + updatedCustomer);
+
             return ResponseEntity.ok(updatedCustomer);
 
         } catch (Exception e) {
+            System.out.println("❌ Error updating customer: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body("Error updating customer: " + e.getMessage());
         }
     }
@@ -106,6 +126,8 @@ public class ReturnController {
     @DeleteMapping("/customers/{id}")
     public ResponseEntity<?> deleteCustomer(@PathVariable Long id) {
         try {
+            System.out.println("🗑 Deleting customer ID: " + id);
+
             // Check if customer exists
             Optional<Customer> customer = customerRepo.findById(id);
             if (!customer.isPresent()) {
@@ -126,11 +148,17 @@ public class ReturnController {
             }
 
             customerRepo.deleteById(id);
+
             Map<String, String> response = new HashMap<>();
             response.put("message", "Customer deleted successfully");
+            response.put("deletedId", id.toString());
+
+            System.out.println("✅ Customer deleted: " + id);
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
+            System.out.println("❌ Error deleting customer: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body("Error deleting customer: " + e.getMessage());
         }
     }
@@ -157,6 +185,8 @@ public class ReturnController {
     @PostMapping("/requests")
     public ResponseEntity<?> createReturnRequest(@RequestBody ReturnRequest request) {
         try {
+            System.out.println("📥 Creating return request: " + request);
+
             // Validation
             if (request.getProductName() == null || request.getProductName().trim().isEmpty()) {
                 return ResponseEntity.badRequest().body("Product name is required");
@@ -181,9 +211,13 @@ public class ReturnController {
 
             request.setCustomer(customer.get());
             ReturnRequest savedRequest = returnRepo.save(request);
+            System.out.println("✅ Return request created: " + savedRequest);
+
             return ResponseEntity.ok(savedRequest);
 
         } catch (Exception e) {
+            System.out.println("❌ Error creating return request: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body("Error creating return request: " + e.getMessage());
         }
     }
@@ -191,6 +225,8 @@ public class ReturnController {
     @PutMapping("/requests/{id}")
     public ResponseEntity<?> updateReturnRequest(@PathVariable Long id, @RequestBody ReturnRequest request) {
         try {
+            System.out.println("📥 Updating return request ID " + id + ": " + request);
+
             // Check if request exists
             if (!returnRepo.existsById(id)) {
                 return ResponseEntity.notFound().build();
@@ -216,9 +252,13 @@ public class ReturnController {
             }
 
             ReturnRequest updatedRequest = returnRepo.save(request);
+            System.out.println("✅ Return request updated: " + updatedRequest);
+
             return ResponseEntity.ok(updatedRequest);
 
         } catch (Exception e) {
+            System.out.println("❌ Error updating return request: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body("Error updating return request: " + e.getMessage());
         }
     }
@@ -226,17 +266,25 @@ public class ReturnController {
     @DeleteMapping("/requests/{id}")
     public ResponseEntity<?> deleteReturnRequest(@PathVariable Long id) {
         try {
+            System.out.println("🗑 Deleting return request ID: " + id);
+
             // Check if request exists
             if (!returnRepo.existsById(id)) {
                 return ResponseEntity.notFound().build();
             }
 
             returnRepo.deleteById(id);
+
             Map<String, String> response = new HashMap<>();
             response.put("message", "Return request deleted successfully");
+            response.put("deletedId", id.toString());
+
+            System.out.println("✅ Return request deleted: " + id);
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
+            System.out.println("❌ Error deleting return request: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body("Error deleting return request: " + e.getMessage());
         }
     }
