@@ -64,9 +64,13 @@ function validateEmail(email) {
     return re.test(email);
 }
 
-// API functions - FIXED URL PATHS
+// API functions - FIXED VERSION
 async function apiCall(url, options = {}) {
     showLoading(true);
+
+    // Debug logging
+    console.log('🔄 API Call:', url, options.method || 'GET');
+
     try {
         // Ensure URL starts with correct path
         if (!url.startsWith('/')) {
@@ -83,32 +87,47 @@ async function apiCall(url, options = {}) {
             ...options
         });
 
+        console.log('📡 Response Status:', response.status, response.statusText);
+
+        // Handle non-JSON responses
+        const contentType = response.headers.get('content-type');
+        let responseData;
+
+        if (contentType && contentType.includes('application/json')) {
+            responseData = await response.json();
+        } else {
+            const text = await response.text();
+            responseData = text ? { message: text } : { message: 'Operation completed' };
+        }
+
+        console.log('📦 Response Data:', responseData);
+
         if (!response.ok) {
             let errorMessage = `HTTP error! status: ${response.status}`;
-            try {
-                const errorData = await response.json();
-                if (errorData.message) {
-                    errorMessage = errorData.message;
-                } else if (typeof errorData === 'string') {
-                    errorMessage = errorData;
-                } else if (errorData.error) {
-                    errorMessage = errorData.error;
+
+            if (responseData) {
+                if (responseData.message) {
+                    errorMessage = responseData.message;
+                } else if (responseData.error) {
+                    errorMessage = responseData.error;
+                } else if (typeof responseData === 'string') {
+                    errorMessage = responseData;
                 }
-            } catch (e) {
-                // If response is not JSON, use status text
-                errorMessage = response.statusText || `HTTP error! status: ${response.status}`;
             }
+
             throw new Error(errorMessage);
         }
 
-        // For DELETE requests with no content
-        if (response.status === 204 || response.headers.get('content-length') === '0') {
-            return { message: 'Operation completed successfully' };
+        return responseData;
+
+    } catch (error) {
+        console.error('❌ API call failed:', error);
+
+        // More specific error messages
+        if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+            throw new Error('Cannot connect to server. Please check if the backend is running.');
         }
 
-        return await response.json();
-    } catch (error) {
-        console.error('API call failed:', error);
         throw error;
     } finally {
         showLoading(false);
@@ -138,6 +157,7 @@ function updateDashboardStats() {
 async function fetchCustomers() {
     try {
         state.customers.data = await apiCall('/customers');
+        console.log('📋 Raw customers data:', state.customers.data);
         filterAndSortCustomers();
         updateDashboardStats();
     } catch (error) {
@@ -266,7 +286,7 @@ function searchCustomers(query) {
     filterAndSortCustomers();
 }
 
-// Customer CRUD operations - FIXED URL PATHS
+// Customer CRUD operations - FIXED VERSION
 function showCustomerForm() {
     document.getElementById('customer-form-modal').style.display = 'block';
     document.getElementById('customer-form').reset();
@@ -300,6 +320,7 @@ async function editCustomer(id) {
     }
 }
 
+// Customer Form Submit Handler - FIXED VERSION
 document.getElementById('customer-form').addEventListener('submit', async function(e) {
     e.preventDefault();
 
@@ -339,11 +360,18 @@ document.getElementById('customer-form').addEventListener('submit', async functi
             body: JSON.stringify(data)
         });
 
-        closeCustomerForm();
-        await fetchCustomers();
-        showToast(`Customer ${id ? 'updated' : 'added'} successfully`, 'success');
+        // Check if result is valid before proceeding
+        if (result && (result.id || result.message)) {
+            closeCustomerForm();
+            await fetchCustomers(); // Refresh the customer list
+            showToast(`Customer ${id ? 'updated' : 'added'} successfully`, 'success');
+        } else {
+            throw new Error('Invalid response from server');
+        }
+
     } catch (error) {
-        showToast(error.message, 'error');
+        console.error('Save customer error:', error);
+        showToast(error.message || 'Failed to save customer', 'error');
     }
 });
 
@@ -515,7 +543,7 @@ function searchRequests(query) {
     filterAndSortRequests();
 }
 
-// Return Request CRUD operations - FIXED URL PATHS
+// Return Request CRUD operations
 async function showRequestForm() {
     document.getElementById('request-form-modal').style.display = 'block';
     document.getElementById('request-form').reset();
